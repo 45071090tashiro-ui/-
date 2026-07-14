@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h1>売上カウンター</h1>
+
+<button onclick="sendData(1,0)">塩 +1</button>
+<button onclick="sendData(0,1)">キャラメル +1</button>
+
+<script>
+const url = "ここにGASのURL";
+
+function sendData(salt, caramel) {
+  fetch(url, {
+    method: "POST",
+    body: JSON.stringify({ salt: salt, caramel: caramel })
+  })
+}
+</script>
+
+</body>
+</html>
