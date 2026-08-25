@@ -1,22 +1,355 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文化祭レジシステム</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        button {
+            padding: 20px;
+            font-size: 32px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background: #007bff;
+            color: white;
+        }
+
+        button:active {
+            filter: brightness(80%);
+        }
+
+        #status {
+            margin-top: 20px;
+            font-weight: bold;
+            color: green;
+            min-height: 25px;
+        }
+
+        .btn-blue {
+            background: #007bff;
+        }
+
+        .btn-caramel {
+            background: #C68E17;
+        }
+
+        /* 訂正ボタン */
+        .btn-correction {
+            margin-top: 20px;
+            background: #555555;
+            font-size: 24px;
+            padding: 15px 30px;
+        }
+
+        /* 訂正終了ボタン */
+        .btn-exit {
+            margin-top: 20px;
+            background: #28a745;
+            font-size: 24px;
+            padding: 15px 30px;
+        }
+
+        /* 訂正モードの表示 */
+        #correctionArea {
+            display: none;
+        }
+
+        #correctionTitle {
+            color: #d9534f;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #correctionExplanation {
+            color: #e83743;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
 <body>
 
-<h1>売上カウンター</h1>
+    <h1>模擬店レジ</h1>
 
-<button onclick="sendData(1,0)">塩 +1</button>
-<button onclick="sendData(0,1)">キャラメル +1</button>
 
-<script>
-const url = "ここにGASのURL";
+    <!-- ========================== -->
+    <!-- 通常モード -->
+    <!-- ========================== -->
 
-function sendData(salt, caramel) {
-  fetch(url, {
-    method: "POST",
-    body: JSON.stringify({ salt: salt, caramel: caramel })
-  })
-}
-</script>
+    <div id="normalArea">
+
+        <p>商品をタップするとスプレッドシートにデータが飛びます</p>
+
+        <div class="grid">
+
+            <button
+                class="btn-blue"
+                onclick="sendData('塩', 200)">
+                塩<br>200円
+            </button>
+
+            <button
+                class="btn-caramel"
+                onclick="sendData('キャラメル', 200)">
+                キャラメル<br>200円
+            </button>
+
+        </div>
+
+        <button
+            class="btn-correction"
+            onclick="startCorrection()">
+            訂正モード
+        </button>
+
+    </div>
+
+
+    <!-- ========================== -->
+    <!-- 訂正モード -->
+    <!-- ========================== -->
+
+    <div id="correctionArea">
+
+        <div id="correctionTitle">
+            ⚠ 訂正モード
+        </div>
+
+        <p id="correctionExplanation">
+            お客様に訂正内容を確認してから操作してください。<br>
+            間違えて登録した商品をタップしてください。<br>
+            一番新しい該当商品を1個削除します。
+        </p>
+
+        <div class="grid">
+
+            <button
+                class="btn-blue"
+                onclick="correctData('塩')">
+                塩<br>1個減らす
+            </button>
+
+            <button
+                class="btn-caramel"
+                onclick="correctData('キャラメル')">
+                キャラメル<br>1個減らす
+            </button>
+
+        </div>
+
+        <button
+            class="btn-exit"
+            onclick="exitCorrection()">
+            訂正モード終了
+        </button>
+
+    </div>
+
+
+    <!-- ========================== -->
+    <!-- 状態表示 -->
+    <!-- ========================== -->
+
+    <div id="status"></div>
+
+
+    <script>
+
+        // ==========================================
+        // GASのウェブアプリURL
+        // ==========================================
+
+        const GAS_URL =
+            "https://script.google.com/macros/s/AKfycbxtLWVIsEfuInz_JlEEqO-TS3nf2gR5PQEUc6NQ_4HNZ-fRIIcWeUEvE5Y4teNzILqQ/exec";
+
+
+        // ==========================================
+        // 通常の売上登録
+        // ==========================================
+
+        function sendData(name, price) {
+
+            document.getElementById("status").innerText =
+                "送信中...";
+
+
+            const data = {
+
+                // 通常の販売
+                action: "sale",
+
+                itemName: name,
+
+                price: price
+
+            };
+
+
+            fetch(GAS_URL, {
+
+                method: "POST",
+
+                mode: "no-cors",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+
+            })
+
+            .then(() => {
+
+                document.getElementById("status").innerText =
+                    name + "（" + price + "円）の売上を記録しました！";
+
+                setTimeout(() => {
+
+                    document.getElementById("status").innerText = "";
+
+                }, 3000);
+
+            })
+
+            .catch(error => {
+
+                document.getElementById("status").innerText =
+                    "エラーが発生しました";
+
+                console.error(error);
+
+            });
+
+        }
+
+
+        // ==========================================
+        // 訂正モード開始
+        // ==========================================
+
+        function startCorrection() {
+
+            document.getElementById("normalArea").style.display =
+                "none";
+
+            document.getElementById("correctionArea").style.display =
+                "block";
+
+            document.getElementById("status").innerText =
+                "";
+
+        }
+
+
+        // ==========================================
+        // 訂正モード終了
+        // ==========================================
+
+        function exitCorrection() {
+
+            document.getElementById("correctionArea").style.display =
+                "none";
+
+            document.getElementById("normalArea").style.display =
+                "block";
+
+            document.getElementById("status").innerText =
+                "";
+
+        }
+
+
+        // ==========================================
+        // 売上訂正
+        // ==========================================
+
+        function correctData(name) {
+
+            // 間違えて押すのを防ぐため確認
+
+            const answer = confirm(
+                name + "を1個減らします。\n\n本当に訂正しますか？"
+            );
+
+
+            if (!answer) {
+
+                return;
+
+            }
+
+
+            document.getElementById("status").innerText =
+                name + "の訂正中...";
+
+
+            const data = {
+
+                // 訂正処理
+                action: "correction",
+
+                itemName: name
+
+            };
+
+
+            fetch(GAS_URL, {
+
+                method: "POST",
+
+                mode: "no-cors",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+
+            })
+
+            .then(() => {
+
+                document.getElementById("status").innerText =
+                    name + "を1個訂正しました！";
+
+                setTimeout(() => {
+
+                    document.getElementById("status").innerText = "";
+
+                }, 3000);
+
+            })
+
+            .catch(error => {
+
+                document.getElementById("status").innerText =
+                    "訂正でエラーが発生しました";
+
+                console.error(error);
+
+            });
+
+        }
+
+    </script>
 
 </body>
 </html>
